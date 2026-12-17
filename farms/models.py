@@ -17,10 +17,11 @@ class Farm(models.Model):
 
 
 class Bot(models.Model):
-    house = models.ForeignKey('House',related_name='bots', on_delete=models.CASCADE)
+    house = models.ForeignKey('House',related_name='bots', on_delete=models.SET_NULL, null=True, blank=True)
+    farmer = models.ForeignKey(User, related_name='bots', on_delete=models.CASCADE, null=True, blank=True)
     mac = models.CharField(max_length=155, unique=True)
     name= models.CharField(max_length=155)
-    track_label = models.CharField(max_length=50)
+    track_label = models.CharField(max_length=50, null=True, blank=True)
     zone_count = models.IntegerField(default=0, null=True, blank=True)
     installed_at = models.DateTimeField(auto_now_add=True)
 
@@ -47,6 +48,8 @@ class House(models.Model):
     width_m = models.IntegerField()
     height_m = models.IntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
+    is_deleted = models.BooleanField(default=False)
+    deleted_at = models.DateField(null=True, blank=True)
 
 
 class Worker(models.Model):

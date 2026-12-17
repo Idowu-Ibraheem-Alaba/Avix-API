@@ -1,5 +1,8 @@
 from rest_framework import serializers
 from .models import Farm, Bird, Bot, Reading, House, Worker
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
 
 
 
@@ -49,9 +52,10 @@ class BirdSerializer(serializers.ModelSerializer):
 class BotSerializer(serializers.ModelSerializer):
     device_id = serializers.IntegerField(source="id", required=False, read_only=True)
     house_id = serializers.PrimaryKeyRelatedField(source='house', queryset=House.objects.all())
+    farmer_id = serializers.PrimaryKeyRelatedField(source='farmer', queryset=User.objects.all())
     class Meta:
         model = Bot
-        fields = ['device_id','mac', 'track_label', 'installed_at', 'house_id', 'zone_count']
+        fields = ['device_id','mac', 'track_label', 'installed_at', 'house_id', 'zone_count', 'farmer_id']
     def create(self, validated_data):
         return Bot.objects.create(**validated_data)
         
@@ -78,6 +82,8 @@ class HouseSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         farm = Farm.objects.get(id=self.context.get('farm_id'))
         return House.objects.create(**validated_data, farm=farm)
+    def update(self, instance, validated_data):
+        return super().update(instance, validated_data)
 
     
 

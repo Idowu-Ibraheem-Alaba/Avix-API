@@ -12,6 +12,7 @@ from .models import *
 from .mqtt_services import mqtt_obj
 from django_q.tasks import async_task
 from .tasks import send_command
+from django.db import transaction
 # Create your views here.
 
 class FarmRegistrationView(APIView):
@@ -97,16 +98,47 @@ class FarmDetailView(APIView):
 
 class HouseDetail(APIView):
     permission_classes = [IsAuthenticated]
-    def get(self, reqeuest, id):
+    def get(self, request, id):
         house_obj = House.objects.get(id=id)
         house_serializer = HouseSerializer(house_obj)
         return Response(house_serializer.data)
 
+
+    def patch(self, request, id):
+        house_obj = House.objects.get(id=id)
+        serializer = HouseSerializer(house_obj, data=request.data, partial=True)
+
+        if serializer.is_valid(raise_exception=True):
+            serializer.save()
+            print(serializer.data)
+    
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response({'status':'fail'}, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, id):
+        with transaction.atomic():
+            house = House.objects.select_for_update().filter(pk=id, is_deleted=False).select_related('farm').first()
+            if house is None:
+                return Response({'detail':"House with the id doesn't exist"}, status=status.HTTP_404_NOT_FOUND)
+
+            # Check if user is authorized
+            if house.farm.farmer_id != request.user.id:
+                return Response({'detail':'You do not have permission to delete this house'}, status=status.HTTP_403_FORBIDDEN)
+            now = timezone.now()
+            house.bots.update(house=None, track_label=None)
+            house.is_deleted = True
+            house.deleted_at = now
+            house.save(update_fields=['is_deleted', 'deleted_at'])
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+
 class RegisterBot(APIView):
     permission_classes = [IsAuthenticated]
     def post(self, request):
-        serializer = BotSerializer(data=request.data)
-        print(request.data)
+        data = request.data
+        data['farmer_id'] = request.user.id
+        serializer = BotSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
