@@ -99,7 +99,7 @@ WSGI_APPLICATION = 'avix_api.wsgi.application'
 if os.environ.get('ENVIRONMENT') == 'PRODUCTION':
     DATABASES = {
         'default': dj_database_url.config(
-            default = os.environ.get('DATABASE_URL')
+            default = os.environ.get('INTERNAL_DATABASE_URL')
         )
     }
 else:
